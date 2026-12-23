@@ -100,19 +100,20 @@ to `false` for km/h and kilometres, then recompile and upload. The MPH gauge
 is labeled 0–120 mph in 20 mph steps; km/h mode is labeled 0–180 km/h in
 30 km/h steps. A stale GPS speed displays `--`, while the needle returns
 toward zero. Displayed speeds below 3 km/h are clamped to zero to suppress
-stationary GPS jitter. The odometer retains its 0.8 km/h deadband. Distance
-is estimated by integrating GPS speed and only whole kilometres are saved
-internally, so the unsaved fraction is lost on power-off. The dashboard
-continues estimating distance while the
-inclinometer is shown.
+stationary GPS jitter. Odometer counting starts after GPS speed stays at or
+above 10 km/h for 3 seconds and stops after it stays below 6 km/h for 3
+seconds, reducing mileage from stationary GPS drift. Distance is estimated by
+integrating GPS speed and only whole kilometres are saved internally, so the
+unsaved fraction is lost on power-off. The dashboard continues estimating
+distance while the inclinometer is shown.
 
 Pitch and roll are gyro-driven at about 100 Hz and displayed at about 50 Hz.
-When accelerometer tilt disagrees with the gyro prediction, acceleration
-magnitude changes, or GPS indicates longitudinal/lateral acceleration, the
-firmware temporarily skips accelerometer correction rather than smoothing or
-delaying the displayed angles. This reduces motion-induced false tilt, but
-gyro drift can accumulate during prolonged acceleration and GPS-based
-detection is limited by the receiver's update rate.
+The firmware temporarily skips accelerometer correction when acceleration
+magnitude indicates vehicle motion or GPS indicates longitudinal/lateral
+acceleration while moving at least 18 km/h. Large disagreement between the
+accelerometer and gyro alone does not disable correction, so pitch and roll
+can recover from gyro drift rather than remaining stuck with an uncorrected
+estimate. GPS-based motion detection is limited by the receiver's update rate.
 
 After changing the IMU axis mapping, perform a new long-press calibration;
 the calibration format version is bumped so the previous orientation's

@@ -153,10 +153,13 @@ static const float IMU_MOUNT_PITCH_DEG = 12.0f; // Sensor +X points up and leans
 
 static const float ALPHA = 0.98f; // complementary filter: gyro weight (higher = smoother, slower drift correction)
 static const float GPS_ACCEL_THRESHOLD = 0.8f; // m/s^2
-static const float ACCEL_RESIDUAL_THRESHOLD = 3.0f; // degrees
+static const float GPS_MOTION_MIN_SPEED_MPS = 5.0f; // Ignore noisy GPS acceleration below 18 km/h.
 static const float ACCEL_MAGNITUDE_ERROR_THRESHOLD = 1.0f; // m/s^2
 static const uint32_t GPS_MOTION_HOLD_MS = 1500;
 static const uint32_t IMU_MOTION_HOLD_MS = 500;
+static const float ODOMETER_START_SPEED_KMH = 10.0f;
+static const float ODOMETER_STOP_SPEED_KMH = 6.0f;
+static const uint32_t ODOMETER_MOTION_CONFIRM_MS = 3000;
 
 Adafruit_MPU6050 mpu;
 HardwareSerial GPSSerial(1);
@@ -256,20 +259,23 @@ static void updateGpsMotion()
         float dt = (sampleMs - previousGpsSampleMs) * 0.001f;
         if (dt >= 0.25f && dt <= 2.5f)
         {
-            float longitudinalAccel = fabsf(speedMps - previousGpsSpeedMps) / dt;
-            float lateralAccel = 0.0f;
-            if (courseValid && previousGpsCourseValid)
+            float averageSpeed = (speedMps + previousGpsSpeedMps) * 0.5f;
+            if (averageSpeed >= GPS_MOTION_MIN_SPEED_MPS)
             {
-                float courseDelta = courseDeg - previousGpsCourseDeg;
-                if (courseDelta > 180.0f) courseDelta -= 360.0f;
-                if (courseDelta < -180.0f) courseDelta += 360.0f;
-                float averageSpeed = (speedMps + previousGpsSpeedMps) * 0.5f;
-                lateralAccel = averageSpeed * fabsf(courseDelta * DEG_TO_RAD) / dt;
-            }
+                float longitudinalAccel = fabsf(speedMps - previousGpsSpeedMps) / dt;
+                float lateralAccel = 0.0f;
+                if (courseValid && previousGpsCourseValid)
+                {
+                    float courseDelta = courseDeg - previousGpsCourseDeg;
+                    if (courseDelta > 180.0f) courseDelta -= 360.0f;
+                    if (courseDelta < -180.0f) courseDelta += 360.0f;
+                    lateralAccel = averageSpeed * fabsf(courseDelta * DEG_TO_RAD) / dt;
+                }
 
-            if (longitudinalAccel > GPS_ACCEL_THRESHOLD ||
-                lateralAccel > GPS_ACCEL_THRESHOLD)
-                suspendAccelCorrection(millis(), GPS_MOTION_HOLD_MS);
+                if (longitudinalAccel > GPS_ACCEL_THRESHOLD ||
+                    lateralAccel > GPS_ACCEL_THRESHOLD)
+                    suspendAccelCorrection(millis(), GPS_MOTION_HOLD_MS);
+            }
         }
     }
 
@@ -388,22 +394,18 @@ static void updateSensor()
 
     float predictedRoll = rollDeg + gx * dt;
     float predictedPitch = pitchDeg + gy * dt;
-    float rollResidual = accRoll - predictedRoll;
-    float pitchResidual = accPitch - predictedPitch;
-    float residual = sqrtf(rollResidual * rollResidual + pitchResidual * pitchResidual);
     float accelMagnitude = sqrtf(a.acceleration.x * a.acceleration.x +
                                  a.acceleration.y * a.acceleration.y +
                                  a.acceleration.z * a.acceleration.z);
     uint32_t nowMs = millis();
 
-    if (residual > ACCEL_RESIDUAL_THRESHOLD ||
-        fabsf(accelMagnitude - SENSORS_GRAVITY_STANDARD) > ACCEL_MAGNITUDE_ERROR_THRESHOLD)
+    if (fabsf(accelMagnitude - SENSORS_GRAVITY_STANDARD) > ACCEL_MAGNITUDE_ERROR_THRESHOLD)
         suspendAccelCorrection(nowMs, IMU_MOTION_HOLD_MS);
 
     bool motionDetected = (int32_t)(accelCorrectionDisabledUntilMs - nowMs) > 0;
     float accelCorrection = motionDetected ? 0.0f : (1.0f - ALPHA);
-    rollDeg = predictedRoll + accelCorrection * rollResidual;
-    pitchDeg = predictedPitch + accelCorrection * pitchResidual;
+    rollDeg = predictedRoll + accelCorrection * (accRoll - predictedRoll);
+    pitchDeg = predictedPitch + accelCorrection * (accPitch - predictedPitch);
 }
 
 // =====================================================================
@@ -454,16 +456,76 @@ static void updateGPS(bool updateLabels)
 {
     bool speedOk = gps.speed.isValid() && gps.speed.age() < GPS_TIMEOUT_MS;
     float speedKmh = 0.0f;
+    static uint32_t lastOdomSpeedAge = UINT32_MAX;
+    static uint32_t odoMotionCandidateMs = 0;
+    static uint32_t odoStopCandidateMs = 0;
+    static bool odoMoving = false;
+    static bool odoMotionCandidate = false;
+    static bool odoStopCandidate = false;
 
     if (speedOk)
     {
         speedKmh = gps.speed.kmph();
         float displaySpeedKmh = speedKmh < SPEED_DISPLAY_DEADBAND_KMH ? 0.0f : speedKmh;
         targetSpeed = DISPLAY_SPEED_IN_MPH ? displaySpeedKmh * KMH_TO_MPH : displaySpeedKmh;
+
+        uint32_t speedAge = gps.speed.age();
+        bool newSpeedSample = speedAge < lastOdomSpeedAge;
+        lastOdomSpeedAge = speedAge;
+        if (newSpeedSample)
+        {
+            uint32_t sampleMs = millis() - speedAge;
+            if (!odoMoving)
+            {
+                odoStopCandidate = false;
+                if (speedKmh >= ODOMETER_START_SPEED_KMH)
+                {
+                    if (!odoMotionCandidate)
+                    {
+                        odoMotionCandidate = true;
+                        odoMotionCandidateMs = sampleMs;
+                    }
+                    else if (sampleMs - odoMotionCandidateMs >= ODOMETER_MOTION_CONFIRM_MS)
+                    {
+                        odoMoving = true;
+                        odoMotionCandidate = false;
+                    }
+                }
+                else
+                {
+                    odoMotionCandidate = false;
+                }
+            }
+            else
+            {
+                odoMotionCandidate = false;
+                if (speedKmh < ODOMETER_STOP_SPEED_KMH)
+                {
+                    if (!odoStopCandidate)
+                    {
+                        odoStopCandidate = true;
+                        odoStopCandidateMs = sampleMs;
+                    }
+                    else if (sampleMs - odoStopCandidateMs >= ODOMETER_MOTION_CONFIRM_MS)
+                    {
+                        odoMoving = false;
+                        odoStopCandidate = false;
+                    }
+                }
+                else
+                {
+                    odoStopCandidate = false;
+                }
+            }
+        }
     }
     else
     {
         targetSpeed = 0.0f;
+        lastOdomSpeedAge = UINT32_MAX;
+        odoMoving = false;
+        odoMotionCandidate = false;
+        odoStopCandidate = false;
     }
 
     // Keep odometer storage and integration metric for compatibility with saved data.
@@ -471,7 +533,7 @@ static void updateGPS(bool updateLabels)
     uint32_t nowMs = millis();
     float dtH = (nowMs - lastOdoMs) / 3600000.0f;
     lastOdoMs = nowMs;
-    if (speedOk && speedKmh >= ODOMETER_DEADBAND_KMH && dtH < 0.001f) // ignore gaps > 3.6 s
+    if (speedOk && odoMoving && speedKmh >= ODOMETER_DEADBAND_KMH && dtH < 0.001f) // ignore gaps > 3.6 s
     {
         odoFracKm += speedKmh * dtH;
         if (odoFracKm >= 1.0f)
