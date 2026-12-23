@@ -1,8 +1,8 @@
 # ESP32-S3 car dashboard
 
 A DIY inclinometer and GPS speedometer for an ESP32-S3 SuperMini and a
-240 x 240 GC9A01 round display. The firmware supports MPU6050 and MPU6500
-accelerometer/gyroscope modules for pitch and roll, and a GPS receiver for
+240 x 240 GC9A01 round display. This branch supports an MPU6050
+accelerometer/gyroscope module for pitch and roll, and a GPS receiver for
 speed, satellite count, and an estimated odometer.
 
 Based on the original project: [car dashboard esp32 by LazyDays Creation](https://abidcg.blogspot.com/2026/12/car-dashboard-esp32.html).
@@ -15,7 +15,7 @@ mounting, calibration, and power interruptions can make readings inaccurate.
 
 - ESP32-S3 SuperMini
 - GC9A01 240 x 240 SPI display
-- MPU6050 or MPU6500 accelerometer/gyroscope (I2C address `0x68`)
+- MPU6050 accelerometer/gyroscope (I2C address `0x68`)
 - GPS receiver outputting NMEA at 9600 baud (the original uses a NEO-7M)
 - Momentary push button, power supply, and appropriate wiring
 
@@ -126,8 +126,9 @@ not interpret these indications as proof that the sensors are working.
   processing, GPS, button handling, and display updates.
 - [car-dashboard/LGFX_GC9A01.hpp](car-dashboard/LGFX_GC9A01.hpp): display
   bus and panel configuration.
-- [car-dashboard/Mpu6500Driver.hpp](car-dashboard/Mpu6500Driver.hpp): local
-  MPU6500 register-level driver; MPU6050 modules use Adafruit's driver.
 - `car-dashboard/ui*`: SquareLine Studio-generated LVGL screens, helpers,
   fonts, and image assets.
 - [car-dashboard/lv_conf.h](car-dashboard/lv_conf.h): LVGL configuration.
+
+The `mpu-6500` branch adds support for MPU6500 modules that report
+`WHO_AM_I` as `0x70`.

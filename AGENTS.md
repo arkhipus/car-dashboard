@@ -2,8 +2,8 @@
 
 ## Project
 
-This is an Arduino ESP32-S3 sketch for a GC9A01 round display, MPU6050 or
-MPU6500, and GPS receiver. Read [README.md](README.md) for wiring,
+This is an Arduino ESP32-S3 sketch for a GC9A01 round display, MPU6050,
+and GPS receiver. Read [README.md](README.md) for wiring,
 dependencies, operating behavior, limitations, and the original project link.
 
 ## Changes
@@ -22,8 +22,8 @@ dependencies, operating behavior, limitations, and the original project link.
 - Files with SquareLine Studio headers and the `ui_font_*`/`ui_img_*` assets
   are generated UI code. Avoid unrelated edits or regeneration; no editable
   SquareLine project file is present in this repository.
-- Preserve auto-detection by `WHO_AM_I`: use Adafruit_MPU6050 for ID `0x68`
-  and [Mpu6500Driver.hpp](car-dashboard/Mpu6500Driver.hpp) for ID `0x70`.
+- Main supports the MPU6050 with WHO_AM_I `0x68` through Adafruit_MPU6050.
+  MPU6500 support is maintained separately on the `mpu-6500` branch.
 - The UI targets LVGL 8.3.11. Ensure the project `lv_conf.h` is applied to
   the LVGL library as well as the sketch; see the README.
 - Treat sensor/GPS values and the odometer as approximate. Do not imply this

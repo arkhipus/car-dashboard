@@ -1,5 +1,5 @@
 // Car Dashboard: Inclinometer + GPS Speedometer
-// ESP32-S3 SuperMini, MPU6050/MPU6500, GPS module, GC9A01 240x240 round display
+// ESP32-S3 SuperMini, MPU6050, GPS module, GC9A01 240x240 round display
 // LazyDays Creation 
 // Button (GPIO5, INPUT_PULLUP, to GND):
 //   short press : switch Screen1 (inclinometer) <-> Screen2 (speedometer)
@@ -10,7 +10,6 @@
 #include <Wire.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
-#include "Mpu6500Driver.hpp"
 #include <TinyGPSPlus.h>
 #include <Preferences.h>
 
@@ -146,7 +145,7 @@ static void setInclination(float pitch, float roll)
     }
 }
 
-// ---------------- MPU6050 / MPU6500 ----------------
+// ---------------- MPU6050 ----------------
 // Flip these if the display moves the wrong way for your mounting
 static const float ROLL_SIGN = -1.0f;
 static const float PITCH_SIGN = 1.0f;
@@ -160,21 +159,12 @@ static const uint32_t GPS_MOTION_HOLD_MS = 1500;
 static const uint32_t IMU_MOTION_HOLD_MS = 500;
 
 Adafruit_MPU6050 mpu;
-Mpu6500Driver mpu6500;
 HardwareSerial GPSSerial(1);
 TinyGPSPlus gps;
 Preferences prefs;
 static bool preferencesOk = false;
 static bool sensorOk = false;
 static const uint8_t MPU_I2C_ADDRESS = 0x68;
-static const uint8_t MPU6500_WHO_AM_I = 0x70;
-enum class ImuModel : uint8_t
-{
-    None,
-    Mpu6050,
-    Mpu6500
-};
-static ImuModel imuModel = ImuModel::None;
 static const uint32_t CALIBRATION_VERSION = 2;
 struct SensorCalibration
 {
@@ -200,11 +190,7 @@ static bool previousGpsCourseValid = false;
 
 static bool readImuEvents(sensors_event_t &accel, sensors_event_t &gyro, sensors_event_t &temp)
 {
-    if (imuModel == ImuModel::Mpu6050)
-        return mpu.getEvent(&accel, &gyro, &temp);
-    if (imuModel == ImuModel::Mpu6500)
-        return mpu6500.getEvent(&accel, &gyro, &temp);
-    return false;
+    return mpu.getEvent(&accel, &gyro, &temp);
 }
 
 static bool beginImu()
@@ -216,46 +202,18 @@ static bool beginImu()
         return false;
     }
 
-    uint8_t identity;
-    if (!Mpu6500Driver::readIdentity(Wire, MPU_I2C_ADDRESS, identity))
+    if (!mpu.begin(MPU_I2C_ADDRESS, &Wire))
     {
-        Serial.println("No IMU responded at I2C address 0x68.");
+        Serial.println("MPU6050 initialization failed.");
         return false;
     }
 
-    if (identity == 0x68)
-    {
-        if (!mpu.begin(MPU_I2C_ADDRESS, &Wire))
-        {
-            Serial.println("MPU6050 initialization failed.");
-            return false;
-        }
-
-        Wire.setClock(400000);
-        mpu.setAccelerometerRange(MPU6050_RANGE_2_G);
-        mpu.setGyroRange(MPU6050_RANGE_500_DEG);
-        mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
-        imuModel = ImuModel::Mpu6050;
-        Serial.println("Initialized MPU6050.");
-        return true;
-    }
-
-    if (identity == MPU6500_WHO_AM_I)
-    {
-        Wire.setClock(400000);
-        if (!mpu6500.begin(Wire, MPU_I2C_ADDRESS))
-        {
-            Serial.println("MPU6500 initialization failed.");
-            return false;
-        }
-
-        imuModel = ImuModel::Mpu6500;
-        Serial.println("Initialized MPU6500.");
-        return true;
-    }
-
-    Serial.printf("Unsupported IMU at 0x68 (WHO_AM_I=0x%02X).\n", identity);
-    return false;
+    Wire.setClock(400000);
+    mpu.setAccelerometerRange(MPU6050_RANGE_2_G);
+    mpu.setGyroRange(MPU6050_RANGE_500_DEG);
+    mpu.setFilterBandwidth(MPU6050_BAND_44_HZ);
+    Serial.println("Initialized MPU6050.");
+    return true;
 }
 
 static void suspendAccelCorrection(uint32_t nowMs, uint32_t durationMs)
@@ -767,7 +725,7 @@ void setup()
         Serial.println("Could not open NVS; odometer and calibration will not persist.");
     }
 
-    // MPU6050 / MPU6500
+    // MPU6050
     sensorOk = beginImu();
 
     Serial.printf("Free heap: %u, largest block: %u\n",
