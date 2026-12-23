@@ -127,8 +127,9 @@ not interpret these indications as proof that the sensors are working.
   processing, GPS, button handling, and display updates.
 - [car-dashboard/LGFX_GC9A01.hpp](car-dashboard/LGFX_GC9A01.hpp): display
   bus and panel configuration.
-- [car-dashboard/assets/speedgauge_background.png](car-dashboard/assets/speedgauge_background.png):
-  clean gauge artwork; the firmware draws unit-specific labels over it.
+- [car-dashboard/assets/speedgauge_mph.png](car-dashboard/assets/speedgauge_mph.png):
+  complete MPH gauge face. The original generated face is retained for km/h
+  mode.
 - `car-dashboard/ui*`: SquareLine Studio-generated LVGL screens, helpers,
   fonts, and image assets.
 - [car-dashboard/lv_conf.h](car-dashboard/lv_conf.h): LVGL configuration.

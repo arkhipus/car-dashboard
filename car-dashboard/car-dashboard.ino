@@ -442,32 +442,10 @@ static int32_t speedToAngle(float displaySpeed)
     return a % 3600; // LVGL angle: 0.1 deg units
 }
 
-static void addGaugeLabel(const char *text, int16_t centerX, int16_t centerY,
-                          const lv_font_t *font)
-{
-    lv_obj_t *label = lv_label_create(ui_Screen2);
-    lv_label_set_text(label, text);
-    lv_obj_set_align(label, LV_ALIGN_CENTER);
-    lv_obj_set_x(label, centerX - screenWidth / 2);
-    lv_obj_set_y(label, centerY - screenHeight / 2);
-    lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
-    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
-    lv_obj_move_to_index(label, 1);
-}
-
 static void configureGaugeFace()
 {
-    const char *mphLabels[] = {"0", "20", "40", "60", "80", "100", "120"};
-    const char *kmhLabels[] = {"0", "30", "60", "90", "120", "150", "180"};
-    const char *const *labels = DISPLAY_SPEED_IN_MPH ? mphLabels : kmhLabels;
-    const int16_t labelCenters[][2] = {
-        {38, 168}, {31, 104}, {62, 51}, {120, 30},
-        {178, 51}, {209, 104}, {198, 168}};
-    for (size_t i = 0; i < sizeof(mphLabels) / sizeof(mphLabels[0]); ++i)
-        addGaugeLabel(labels[i], labelCenters[i][0], labelCenters[i][1],
-                      &ui_font_Font1);
-    addGaugeLabel(DISPLAY_SPEED_IN_MPH ? "mph" : "km/h", 120, 161,
-                  &ui_font_Font2);
+    if (DISPLAY_SPEED_IN_MPH)
+        lv_img_set_src(ui_speedgauge, &ui_img_speedgauge_mph_png);
 }
 
 // Runs always (odometer keeps counting); labels only touched when Screen2 is shown

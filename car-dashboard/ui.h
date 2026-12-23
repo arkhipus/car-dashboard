@@ -44,6 +44,7 @@ LV_IMG_DECLARE(ui_img_carroll_png);    // assets/carroll.png
 LV_IMG_DECLARE(ui_img_rollindicator_png);    // assets/rollindicator.png
 LV_IMG_DECLARE(ui_img_pitchindicator_png);    // assets/pitchindicator.png
 LV_IMG_DECLARE(ui_img_speedgauge_png);    // assets/speedgauge.png
+LV_IMG_DECLARE(ui_img_speedgauge_mph_png);    // assets/speedgauge_mph.png
 LV_IMG_DECLARE(ui_img_needle_png);    // assets/needle.png
 
 // FONTS
