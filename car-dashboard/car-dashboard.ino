@@ -422,7 +422,8 @@ const float MAX_DISPLAY_SPEED = DISPLAY_SPEED_IN_MPH ? 120.0f : 180.0f;
 const float NEEDLE_ZERO_DEG = 240.0f;  // 0, clockwise from straight up
 const float NEEDLE_SWEEP_DEG = 240.0f; // 240 -> 360 -> 120
 
-const float SPEED_DEADBAND_KMH = 0.8f;
+const float SPEED_DISPLAY_DEADBAND_KMH = 3.0f;
+const float ODOMETER_DEADBAND_KMH = 0.8f;
 const float NEEDLE_SMOOTH = 0.15f; // 0..1, lower = smoother
 
 static float targetSpeed = 0.0f; // configured display units from GPS
@@ -457,8 +458,8 @@ static void updateGPS(bool updateLabels)
     if (speedOk)
     {
         speedKmh = gps.speed.kmph();
-        if (speedKmh < SPEED_DEADBAND_KMH) speedKmh = 0.0f;
-        targetSpeed = DISPLAY_SPEED_IN_MPH ? speedKmh * KMH_TO_MPH : speedKmh;
+        float displaySpeedKmh = speedKmh < SPEED_DISPLAY_DEADBAND_KMH ? 0.0f : speedKmh;
+        targetSpeed = DISPLAY_SPEED_IN_MPH ? displaySpeedKmh * KMH_TO_MPH : displaySpeedKmh;
     }
     else
     {
@@ -470,7 +471,7 @@ static void updateGPS(bool updateLabels)
     uint32_t nowMs = millis();
     float dtH = (nowMs - lastOdoMs) / 3600000.0f;
     lastOdoMs = nowMs;
-    if (speedOk && speedKmh > 0.0f && dtH < 0.001f) // ignore gaps > 3.6 s
+    if (speedOk && speedKmh >= ODOMETER_DEADBAND_KMH && dtH < 0.001f) // ignore gaps > 3.6 s
     {
         odoFracKm += speedKmh * dtH;
         if (odoFracKm >= 1.0f)

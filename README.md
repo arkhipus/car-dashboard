@@ -99,9 +99,11 @@ the speed and distance units; it defaults to `true` for mph and miles. Set it
 to `false` for km/h and kilometres, then recompile and upload. The MPH gauge
 is labeled 0–120 mph in 20 mph steps; km/h mode is labeled 0–180 km/h in
 30 km/h steps. A stale GPS speed displays `--`, while the needle returns
-toward zero. Distance is estimated by integrating GPS speed and only whole
-kilometres are saved internally, so the unsaved fraction is lost on
-power-off. The dashboard continues estimating distance while the
+toward zero. Displayed speeds below 3 km/h are clamped to zero to suppress
+stationary GPS jitter. The odometer retains its 0.8 km/h deadband. Distance
+is estimated by integrating GPS speed and only whole kilometres are saved
+internally, so the unsaved fraction is lost on power-off. The dashboard
+continues estimating distance while the
 inclinometer is shown.
 
 Pitch and roll are gyro-driven at about 100 Hz and displayed at about 50 Hz.
