@@ -147,7 +147,7 @@ static void setInclination(float pitch, float roll)
 
 // ---------------- MPU6050 ----------------
 // Flip these if the display moves the wrong way for your mounting
-static const float ROLL_SIGN = -1.0f;
+static const float ROLL_SIGN = 1.0f;
 static const float PITCH_SIGN = 1.0f;
 static const float IMU_MOUNT_PITCH_DEG = 12.0f; // Sensor +X points up and leans toward the car's front
 

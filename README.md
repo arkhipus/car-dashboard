@@ -128,8 +128,10 @@ not interpret these indications as proof that the sensors are working.
 - [car-dashboard/LGFX_GC9A01.hpp](car-dashboard/LGFX_GC9A01.hpp): display
   bus and panel configuration.
 - [car-dashboard/assets/speedgauge_mph.png](car-dashboard/assets/speedgauge_mph.png):
-  complete MPH gauge face. The original generated face is retained for km/h
-  mode.
+  the 240 x 240 RGBA MPH gauge used by the firmware. It is based on the
+  supplied [PNG source](car-dashboard/assets/speedgauge_mph_1.png) and embedded
+  as an LVGL RGB565-with-alpha image. The original generated face is retained
+  for km/h mode.
 - `car-dashboard/ui*`: SquareLine Studio-generated LVGL screens, helpers,
   fonts, and image assets.
 - [car-dashboard/lv_conf.h](car-dashboard/lv_conf.h): LVGL configuration.
