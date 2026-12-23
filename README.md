@@ -97,11 +97,12 @@ The inclinometer pointers and icons are capped at +/-40 degrees; the numeric
 labels are not. Set `DISPLAY_SPEED_IN_MPH` in `car-dashboard.ino` to choose
 the speed and distance units; it defaults to `true` for mph and miles. Set it
 to `false` for km/h and kilometres, then recompile and upload. The MPH gauge
-face is relabeled from 0 to 120 mph; the km/h face remains 0 to 180 km/h. A
-stale GPS speed displays `--`, while the needle returns toward zero. Distance
-is estimated by integrating GPS speed and only whole kilometres are saved
-internally, so the unsaved fraction is lost on power-off. The dashboard
-continues estimating distance while the inclinometer is shown.
+is labeled 0–120 mph in 20 mph steps; km/h mode is labeled 0–180 km/h in
+30 km/h steps. A stale GPS speed displays `--`, while the needle returns
+toward zero. Distance is estimated by integrating GPS speed and only whole
+kilometres are saved internally, so the unsaved fraction is lost on
+power-off. The dashboard continues estimating distance while the
+inclinometer is shown.
 
 Pitch and roll are gyro-driven at about 100 Hz and displayed at about 50 Hz.
 When accelerometer tilt disagrees with the gyro prediction, acceleration
@@ -126,6 +127,8 @@ not interpret these indications as proof that the sensors are working.
   processing, GPS, button handling, and display updates.
 - [car-dashboard/LGFX_GC9A01.hpp](car-dashboard/LGFX_GC9A01.hpp): display
   bus and panel configuration.
+- [car-dashboard/assets/speedgauge_background.png](car-dashboard/assets/speedgauge_background.png):
+  clean gauge artwork; the firmware draws unit-specific labels over it.
 - `car-dashboard/ui*`: SquareLine Studio-generated LVGL screens, helpers,
   fonts, and image assets.
 - [car-dashboard/lv_conf.h](car-dashboard/lv_conf.h): LVGL configuration.

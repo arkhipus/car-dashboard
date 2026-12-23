@@ -442,20 +442,8 @@ static int32_t speedToAngle(float displaySpeed)
     return a % 3600; // LVGL angle: 0.1 deg units
 }
 
-static void maskGaugeText(int16_t x, int16_t y, uint16_t width, uint16_t height)
-{
-    lv_obj_t *mask = lv_obj_create(ui_Screen2);
-    lv_obj_remove_style_all(mask);
-    lv_obj_set_pos(mask, x, y);
-    lv_obj_set_size(mask, width, height);
-    lv_obj_set_style_bg_color(mask, lv_color_hex(0x000000), LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(mask, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_border_width(mask, 0, LV_PART_MAIN);
-    lv_obj_set_style_radius(mask, 0, LV_PART_MAIN);
-    lv_obj_clear_flag(mask, LV_OBJ_FLAG_SCROLLABLE);
-}
-
-static void addGaugeLabel(const char *text, int16_t centerX, int16_t centerY)
+static void addGaugeLabel(const char *text, int16_t centerX, int16_t centerY,
+                          const lv_font_t *font)
 {
     lv_obj_t *label = lv_label_create(ui_Screen2);
     lv_label_set_text(label, text);
@@ -463,31 +451,23 @@ static void addGaugeLabel(const char *text, int16_t centerX, int16_t centerY)
     lv_obj_set_x(label, centerX - screenWidth / 2);
     lv_obj_set_y(label, centerY - screenHeight / 2);
     lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
-    lv_obj_set_style_text_font(label, &ui_font_Font2, LV_PART_MAIN);
+    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
+    lv_obj_move_to_index(label, 1);
 }
 
-static void configureMphGaugeFace()
+static void configureGaugeFace()
 {
-    if (!DISPLAY_SPEED_IN_MPH)
-        return;
-
-    const int16_t oldLabelMasks[][4] = {
-        {27, 161, 20, 20}, {15, 116, 33, 18}, {25, 78, 32, 20},
-        {42, 44, 32, 20}, {81, 20, 34, 20}, {119, 20, 42, 20},
-        {156, 42, 36, 20}, {181, 77, 40, 20}, {184, 116, 40, 18},
-        {173, 157, 44, 24}};
-    for (const auto &mask : oldLabelMasks)
-        maskGaugeText(mask[0], mask[1], mask[2], mask[3]);
-
-    maskGaugeText(94, 150, 52, 20);
-
-    const char *labels[] = {"0", "20", "40", "60", "80", "100", "120"};
+    const char *mphLabels[] = {"0", "20", "40", "60", "80", "100", "120"};
+    const char *kmhLabels[] = {"0", "30", "60", "90", "120", "150", "180"};
+    const char *const *labels = DISPLAY_SPEED_IN_MPH ? mphLabels : kmhLabels;
     const int16_t labelCenters[][2] = {
         {38, 168}, {31, 104}, {62, 51}, {120, 30},
         {178, 51}, {209, 104}, {198, 168}};
-    for (size_t i = 0; i < sizeof(labels) / sizeof(labels[0]); ++i)
-        addGaugeLabel(labels[i], labelCenters[i][0], labelCenters[i][1]);
-    addGaugeLabel("mph", 120, 160);
+    for (size_t i = 0; i < sizeof(mphLabels) / sizeof(mphLabels[0]); ++i)
+        addGaugeLabel(labels[i], labelCenters[i][0], labelCenters[i][1],
+                      &ui_font_Font1);
+    addGaugeLabel(DISPLAY_SPEED_IN_MPH ? "mph" : "km/h", 120, 161,
+                  &ui_font_Font2);
 }
 
 // Runs always (odometer keeps counting); labels only touched when Screen2 is shown
@@ -530,7 +510,18 @@ static void updateGPS(bool updateLabels)
     {
         lastOdoKm = odoKm;
         if (DISPLAY_SPEED_IN_MPH)
-            lv_label_set_text_fmt(ui_mileagelabel, "%.1f mi", odoKm * KMH_TO_MPH);
+        {
+            float miles = odoKm * KMH_TO_MPH;
+            uint32_t wholeMiles = (uint32_t)miles;
+            uint32_t tenthsMiles = (uint32_t)((miles - wholeMiles) * 10.0f + 0.5f);
+            if (tenthsMiles == 10)
+            {
+                ++wholeMiles;
+                tenthsMiles = 0;
+            }
+            lv_label_set_text_fmt(ui_mileagelabel, "%lu.%lu mi",
+                                  (unsigned long)wholeMiles, (unsigned long)tenthsMiles);
+        }
         else
             lv_label_set_text_fmt(ui_mileagelabel, "%lu km", (unsigned long)odoKm);
     }
@@ -707,7 +698,7 @@ void setup()
     lv_label_set_text(ui_speedlabel, "--");
     lv_label_set_text(ui_gpslabel, "--");
     lv_img_set_angle(ui_needle, speedToAngle(0));
-    configureMphGaugeFace();
+    configureGaugeFace();
 
     // GPS + odometer
     GPSSerial.begin(9600, SERIAL_8N1, GPS_RX, GPS_TX);
