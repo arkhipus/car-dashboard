@@ -10,6 +10,9 @@ magnetometer for heading.
 
 Based on the original project: [car dashboard esp32 by LazyDays Creation](https://abidcg.blogspot.com/2026/12/car-dashboard-esp32.html).
 
+The included [mini display-U1.3mf](<mini display-U1.3mf>) enclosure is based
+on the [Sleek screwless enclosure for ESP32 and GCA01](https://makerworld.com/en/models/1997138-sleek-screwless-enclosure-for-esp32-and-gca01#profileId-2149912).
+
 **For educational use only.** This is not a safety instrument or a
 replacement for a vehicle's speedometer. GPS reception, acceleration,
 mounting, calibration, and power interruptions can make readings inaccurate.
