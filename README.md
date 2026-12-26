@@ -6,6 +6,8 @@ MPU6050 accelerometer/gyroscope module for pitch and roll, a GPS receiver
 for speed, satellite count, and an estimated odometer, and a QMC5883L
 magnetometer for heading.
 
+![The assembled dashboard showing the inclinometer screen](car-dashboard/assets/dashboard_installed.jpeg)
+
 Based on the original project: [car dashboard esp32 by LazyDays Creation](https://abidcg.blogspot.com/2026/12/car-dashboard-esp32.html).
 
 **For educational use only.** This is not a safety instrument or a
