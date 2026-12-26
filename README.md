@@ -97,40 +97,51 @@ diagnostics.
 
 ## Operation
 
-- Calibration is not performed automatically at startup. The dashboard
-  loads the last successful IMU calibration from NVS; on first use, hold
-  the dashboard still in its intended zero orientation and long-press the
-  button on the inclinometer screen.
-- Short press: cycle through inclinometer, speedometer, compass, and elevation.
-- Hold for 1.5 seconds on the inclinometer: calibrate while stationary.
-  `ZEROING / KEEP STILL` appears while calibrating, followed by
-  `SUCCESS / ZERO SET` or `ERROR / ZERO FAILED`. Successful calibration is
-  saved to NVS and reused after power loss.
-- Hold for 1.5 seconds on the speedometer: reset the odometer.
-- On first use, open the compass screen to start its 30-second calibration.
-  Keep the dashboard level and rotate it through a full circle. It calibrates
-  only the two horizontal magnetic axes, saving their hard-iron offsets and
-  scale factors in the `compass` NVS namespace. Holding the button on the
-  compass screen starts another calibration.
-- The saved calibration is loaded after power loss. Send `R` in the serial
-  monitor to erase it and restart calibration. A missing QMC5883L does not
-  disable the other dashboard screens.
-- While the compass screen is open, the serial monitor at 115200 baud prints
-  one diagnostic line per second with the raw and corrected horizontal
-  magnetometer values and calculated heading. Calibration sample counts and
-  axis spans are printed when calibration ends. A failed calibration stays
-  visible until you start another attempt.
-- The elevation screen shows smoothed GPS altitude in feet and a rough route
-  profile against miles since its last reset. It tracks trip minimum and
-  maximum; long-press the button on this screen to reset those values and the
-  profile without resetting the odometer; a brief on-screen notice confirms
-  the reset or reports an NVS save failure. The profile is saved in the
-  `elevation` NVS namespace after the first GPS fix and checkpointed every
-  0.5 miles or 5 minutes; a reset is saved immediately. A sudden power loss
-  can discard changes since the last checkpoint. Distance accumulation
-  ignores GPS fixes below 3 km/h to reduce stationary position drift. GPS
-  altitude is approximate and can wander; the display is not a precision
-  altimeter.
+The push button navigates and performs the action for the current screen:
+
+- A short press advances through the four screens in order and wraps from
+  elevation back to the inclinometer.
+- Holding the button for 1.5 seconds performs the action listed for the
+  current screen. A long press does not also advance to the next screen.
+
+| Screen | Information shown | Hold button for 1.5 seconds |
+| --- | --- | --- |
+| Inclinometer | Pitch and roll relative to the saved zero; numeric readings remain visible beyond the pointer/icon range. | Calibrate pitch/roll zero and gyro bias. Keep the dashboard still in its intended zero orientation. `ZEROING / KEEP STILL` is followed by `SUCCESS / ZERO SET` or `ERROR / ZERO FAILED`. Only successful calibration is saved. |
+| GPS speedometer | GPS speed, reported satellite count, and estimated odometer. Speed and distance default to mph/miles. | Reset the odometer to zero, including its unsaved fractional distance. The zero is written to the `odo` NVS namespace under the `km` key. |
+| Compass | Magnetic heading and compass dial from the QMC5883L; no MPU6050 tilt compensation or magnetic-declination correction. | Start a new magnetometer calibration. Keep the dashboard level and rotate it through a full horizontal circle for 30 seconds. |
+| Elevation / trip profile | Smoothed GPS altitude in feet, a rough elevation profile against trip distance, and trip minimum/maximum altitude. | Reset the profile, trip distance, and minimum/maximum without changing the odometer. The reset notice says `TRIP RESET` when saved or `RESET NOT SAVED` if the immediate NVS write fails. |
+
+The last successful IMU calibration is loaded at startup; calibration is not
+performed automatically. Until one is saved, inclination is relative to the
+sensor's uncalibrated orientation. IMU calibration is stored in the `odo`
+namespace as `imu_cal` and survives power loss.
+
+If no valid compass calibration is stored, calibration starts automatically
+when the compass screen is shown and the QMC5883L is available. Keep the
+dashboard level and rotate it through a full horizontal circle for the full
+30-second calibration. It calibrates the two horizontal magnetic axes only,
+saving hard-iron offsets and independent axis scales in the `compass` NVS
+namespace. A successful calibration is loaded after power loss. A failed
+attempt remains reported on screen until another calibration is started.
+While calibration is running, the compass screen stays active. A missing
+QMC5883L does not disable the other screens.
+
+To erase only the saved compass calibration and start a fresh attempt, send
+`R` or `r` in the serial monitor at 115200 baud. This switches to the compass
+screen and starts calibration when the sensor and NVS are available. While
+the compass screen is open, the serial monitor also prints one diagnostic
+line per second with raw and corrected horizontal magnetometer values and
+calculated heading. Calibration sample counts and axis spans are printed
+when an attempt ends.
+
+The elevation profile is stored separately in the `elevation` NVS namespace.
+It is saved after the first GPS fix and checkpointed every 0.5 miles or
+5 minutes; a reset is saved immediately. A sudden power loss can discard
+changes since the last checkpoint. Profile distance ignores GPS speeds below
+3 km/h to reduce stationary position drift. GPS altitude is approximate and
+can wander; the display is not a precision altimeter. Resetting the elevation
+trip does not reset the odometer, and resetting the odometer does not reset
+the elevation profile.
 
 The inclinometer pointers and icons are capped at +/-40 degrees; the numeric
 labels are not. Set `DISPLAY_SPEED_IN_MPH` in `car-dashboard.ino` to choose
@@ -138,13 +149,14 @@ the speed and distance units; it defaults to `true` for mph and miles. Set it
 to `false` for km/h and kilometres, then recompile and upload. The MPH gauge
 is labeled 0–120 mph in 20 mph steps; km/h mode is labeled 0–180 km/h in
 30 km/h steps. A stale GPS speed displays `--`, while the needle returns
-toward zero. Displayed speeds below 3 km/h are clamped to zero to suppress
-stationary GPS jitter. Odometer counting starts after GPS speed stays at or
-above 10 km/h for 3 seconds and stops after it stays below 6 km/h for 3
-seconds, reducing mileage from stationary GPS drift. Distance is estimated by
-integrating GPS speed and only whole kilometres are saved internally, so the
-unsaved fraction is lost on power-off. The dashboard continues estimating
-distance while any screen is shown.
+toward zero; the satellite count can remain visible after GPS updates stop.
+Displayed speeds below 3 km/h are clamped to zero to suppress stationary GPS
+jitter. Odometer counting starts after GPS speed stays at or above 10 km/h for
+3 seconds and stops after it stays below 6 km/h for 3 seconds, reducing
+mileage from stationary GPS drift. Distance is estimated by integrating GPS
+speed and only whole kilometres are saved internally, so the unsaved
+fraction is lost on power-off. The dashboard continues estimating distance
+while any screen is shown.
 
 Pitch and roll are gyro-driven at about 100 Hz and displayed at about 50 Hz.
 The firmware temporarily skips accelerometer correction when acceleration
@@ -159,11 +171,9 @@ by the receiver's update rate.
 After changing the IMU axis mapping, perform a new long-press calibration;
 the calibration format version is bumped so the previous orientation's
 offsets are ignored. If the IMU is not detected or initialized at startup,
-the serial monitor
-reports an error, and calibration will fail. Until the first successful
-calibration, inclination is shown relative to the sensor's uncalibrated
-orientation. Satellite counts can remain visible after GPS updates stop. Do
-not interpret these indications as proof that the sensors are working.
+the serial monitor reports an error, and calibration will fail. Do not
+interpret displayed or retained values as proof that the sensors are
+working.
 
 ## Project layout
 
