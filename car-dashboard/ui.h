@@ -29,6 +29,8 @@ extern "C" {
 
 #include "ui_Screen1.h"
 #include "ui_Screen2.h"
+#include "ui_Screen3.h"
+#include "ui_Screen4.h"
 
 ///////////////////// VARIABLES ////////////////////
 
@@ -46,6 +48,9 @@ LV_IMG_DECLARE(ui_img_pitchindicator_png);    // assets/pitchindicator.png
 LV_IMG_DECLARE(ui_img_speedgauge_png);    // assets/speedgauge.png
 LV_IMG_DECLARE(ui_img_speedgauge_mph_png);    // assets/speedgauge_mph.png
 LV_IMG_DECLARE(ui_img_needle_png);    // assets/needle.png
+LV_IMG_DECLARE(ui_img_gauge_png);     // Compass dial from the reference project
+LV_IMG_DECLARE(ui_img_plane_png);     // Compass pointer from the reference project
+LV_IMG_DECLARE(ui_img_elevation_screen_png); // Elevation profile background v2
 
 // FONTS
 LV_FONT_DECLARE(ui_font_Font1);
